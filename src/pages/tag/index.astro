@@ -1,0 +1,48 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getBlogData } from '../../lib/blog';
+import { withBase } from '../../lib/url';
+
+const { tags } = await getBlogData();
+const homeHref = withBase('/');
+---
+
+<BaseLayout
+  title="Tất cả Tag — Sổ Tay Ghi Chép"
+  description="Danh sách các tag liên kết bài viết trên mọi nhánh chủ đề."
+  activeNav="tags"
+>
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href={homeHref}>Trang chủ</a>
+    <span class="breadcrumb-sep">/</span>
+    <span aria-current="page" style="color: var(--text); font-weight: 600;">
+      Tag
+    </span>
+  </nav>
+
+  <header style="margin-bottom: 1.5rem;">
+    <h1 style="margin: 0 0 0.4rem; font-size: 1.85rem;">Tất cả Tag</h1>
+    <p style="margin: 0; color: var(--text-muted);">
+      Các tag liên kết bài viết xuyên suốt nhiều nhánh chủ đề khác nhau ({tags.length} tag).
+    </p>
+  </header>
+
+  {
+    tags.length > 0 ? (
+      <div class="card-grid">
+        {tags.map((tag) => (
+          <a
+            href={tag.url}
+            class="card"
+            style="display: flex; align-items: center; justify-content: space-between; color: var(--text);"
+          >
+            <span style="font-weight: 600;">#{tag.name}</span>
+            <span class="badge">{tag.count} bài</span>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <p style="color: var(--text-muted);">Chưa có tag nào.</p>
+    )
+  }
+</BaseLayout>

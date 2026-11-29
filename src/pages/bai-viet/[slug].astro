@@ -1,0 +1,155 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CoverImage from '../../components/CoverImage.astro';
+import { formatVietnameseDate, getBlogData, type BlogPost } from '../../lib/blog';
+import { libraryUrl, withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const { posts } = await getBlogData();
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: BlogPost;
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post.entry);
+
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const homeHref = withBase('/');
+const libraryHref = libraryUrl();
+---
+
+<BaseLayout
+  title={`${post.title} — Sổ Tay Ghi Chép`}
+  description={post.description || post.title}
+  activeNav="library"
+>
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href={homeHref}>Trang chủ</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href={libraryHref}>Thư viện</a>
+    {
+      post.breadcrumbs.map((crumb) => (
+        <>
+          <span class="breadcrumb-sep">/</span>
+          <a href={crumb.url}>{crumb.name}</a>
+        </>
+      ))
+    }
+    <span class="breadcrumb-sep">/</span>
+    <span aria-current="page" style="color: var(--text); font-weight: 600;">
+      {post.title}
+    </span>
+  </nav>
+
+  {
+    post.draft && (
+      <div class="alert alert-warn">
+        <strong>Bài viết nháp (Draft):</strong> Bài này chỉ hiển thị trong môi
+        trường phát triển cục bộ và sẽ bị ẩn khi build công khai.
+      </div>
+    )
+  }
+
+  <div class="article-layout">
+    <article style="min-width: 0;">
+      <header class="article-header">
+        <div class="post-meta">
+          <time datetime={post.date.toISOString()}>
+            Đăng ngày {formatVietnameseDate(post.date)}
+          </time>
+          {
+            post.updatedDate && (
+              <span>
+                · Cập nhật {formatVietnameseDate(post.updatedDate)}
+              </span>
+            )
+          }
+          {post.draft && <span class="badge badge-draft">Nháp</span>}
+        </div>
+
+        <h1 class="article-title">{post.title}</h1>
+
+        {post.description && <p class="article-desc">{post.description}</p>}
+
+        {
+          post.tags.length > 0 && (
+            <div class="tag-row">
+              {post.tags.map((tag) => (
+                <a href={tag.url} class="tag-pill">
+                  #{tag.name}
+                </a>
+              ))}
+            </div>
+          )
+        }
+
+        {
+          post.cover && (
+            <figure class="article-cover">
+              <CoverImage cover={post.cover} alt={post.coverAlt} />
+            </figure>
+          )
+        }
+      </header>
+
+      {
+        tocHeadings.length > 0 && (
+          <details class="card toc-mobile" open>
+            <summary style="font-weight: 700; cursor: pointer;">
+              Mục lục ({tocHeadings.length})
+            </summary>
+            <ul class="toc-list" style="margin-top: 0.65rem;">
+              {tocHeadings.map((h) => (
+                <li class:list={['toc-item', `depth-${h.depth}`]}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )
+      }
+
+      <div class="prose">
+        <Content />
+      </div>
+    </article>
+
+    <aside class="toc-desktop" aria-label="Mục lục bài viết">
+      {
+        tocHeadings.length > 0 ? (
+          <div class="toc-box">
+            <h2 class="toc-title">Mục lục</h2>
+            <ul class="toc-list">
+              {tocHeadings.map((h) => (
+                <li class:list={['toc-item', `depth-${h.depth}`]}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div class="toc-box">
+            <h2 class="toc-title">Thông tin</h2>
+            <p style="margin: 0; color: var(--text-muted);">
+              Bài viết thuộc nhánh:{' '}
+              {post.breadcrumbs.length > 0 ? (
+                <a href={post.breadcrumbs[post.breadcrumbs.length - 1].url}>
+                  {post.breadcrumbs[post.breadcrumbs.length - 1].name}
+                </a>
+              ) : (
+                'Thư viện'
+              )}
+            </p>
+          </div>
+        )
+      }
+    </aside>
+  </div>
+</BaseLayout>

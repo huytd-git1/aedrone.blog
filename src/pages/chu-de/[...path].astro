@@ -1,0 +1,184 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LibraryShell from '../../components/LibraryShell.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getBlogData, type CategoryNode } from '../../lib/blog';
+import { categoryUrl, libraryUrl, withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const { categoryMap } = await getBlogData();
+
+  const paths: Array<{
+    params: { path: string | undefined };
+    props: { node: CategoryNode | null };
+  }> = [
+    {
+      params: { path: undefined },
+      props: { node: null },
+    },
+  ];
+
+  for (const node of categoryMap.values()) {
+    paths.push({
+      params: { path: node.path },
+      props: { node },
+    });
+  }
+
+  return paths;
+}
+
+interface Props {
+  node: CategoryNode | null;
+}
+
+const { node } = Astro.props;
+const { tree, posts } = await getBlogData();
+
+const homeHref = withBase('/');
+const libraryHref = libraryUrl();
+
+const breadcrumbs = node
+  ? node.segments.map((_seg, idx) => {
+      const segs = node.segments.slice(0, idx + 1);
+      return {
+        label: segs,
+        url: categoryUrl(segs),
+      };
+    })
+  : [];
+
+const { categoryMap } = await getBlogData();
+const breadcrumbNodes = breadcrumbs.map((b) => ({
+  name: categoryMap.get(b.label.join('/'))?.name ?? b.label[b.label.length - 1],
+  url: b.url,
+}));
+
+const pageTitle = node
+  ? `${node.name} — Chủ đề`
+  : 'Tất cả chủ đề — Sổ Tay Ghi Chép';
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={node?.description || 'Duyệt bài viết theo cây chủ đề.'}
+  activeNav="library"
+>
+  <LibraryShell
+    tree={tree}
+    activePath={node?.path ?? ''}
+    activeLabel={node?.name ?? 'Tất cả chủ đề'}
+  >
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href={homeHref}>Trang chủ</a>
+      <span class="breadcrumb-sep">/</span>
+      <a href={libraryHref}>Thư viện</a>
+      {
+        breadcrumbNodes.map((crumb, idx) => (
+          <>
+            <span class="breadcrumb-sep">/</span>
+            {idx === breadcrumbNodes.length - 1 ? (
+              <span aria-current="page" style="color: var(--text); font-weight: 600;">
+                {crumb.name}
+              </span>
+            ) : (
+              <a href={crumb.url}>{crumb.name}</a>
+            )}
+          </>
+        ))
+      }
+    </nav>
+
+    {
+      node ? (
+        <>
+          <header style="margin-bottom: 1.75rem;">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-bottom: 0.45rem;">
+              <h1 style="margin: 0; font-size: 1.85rem;">{node.name}</h1>
+              <span class="badge">{node.totalCount} bài đã xuất bản</span>
+            </div>
+            {node.description && (
+              <p style="margin: 0; color: var(--text-muted);">
+                {node.description}
+              </p>
+            )}
+          </header>
+
+          {node.children.length > 0 && (
+            <section style="margin-bottom: 2rem;">
+              <h2 style="font-size: 1.15rem; margin: 0 0 0.75rem;">
+                Chủ đề con ({node.children.length})
+              </h2>
+              <div class="card-grid">
+                {node.children.map((child) => (
+                  <div class="card">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                      <h3 style="margin: 0; font-size: 1.05rem;">
+                        <a href={child.url}>{child.name}</a>
+                      </h3>
+                      <span class="badge">{child.totalCount} bài</span>
+                    </div>
+                    {child.description && (
+                      <p style="margin: 0.45rem 0 0; font-size: 0.88rem; color: var(--text-muted);">
+                        {child.description}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section>
+            <h2 style="font-size: 1.15rem; margin: 0 0 0.85rem;">
+              Bài viết trực tiếp trong chủ đề ({node.directPosts.length})
+            </h2>
+            {node.directPosts.length > 0 ? (
+              <div class="post-list">
+                {node.directPosts.map((post) => (
+                  <PostCard post={post} showBreadcrumbs={false} />
+                ))}
+              </div>
+            ) : (
+              <div class="card" style="color: var(--text-muted);">
+                Chưa có bài viết nằm trực tiếp ở cấp này. Hãy chọn một chủ đề
+                con ở trên hoặc ở cây bên cạnh để xem bài viết chi tiết.
+              </div>
+            )}
+          </section>
+        </>
+      ) : (
+        <>
+          <header style="margin-bottom: 1.75rem;">
+            <h1 style="margin: 0 0 0.45rem; font-size: 1.85rem;">
+              Tất cả chủ đề
+            </h1>
+            <p style="margin: 0; color: var(--text-muted);">
+              Chọn một chủ đề gốc hoặc xem các bài viết mới nhất ({posts.length} bài).
+            </p>
+          </header>
+
+          <section style="margin-bottom: 2rem;">
+            <div class="card-grid">
+              {tree.map((cat) => (
+                <div class="card">
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                    <h3 style="margin: 0; font-size: 1.05rem;">
+                      <a href={cat.url}>{cat.name}</a>
+                    </h3>
+                    <span class="badge">{cat.totalCount} bài</span>
+                  </div>
+                  {cat.description && (
+                    <p style="margin: 0.45rem 0 0; font-size: 0.88rem; color: var(--text-muted);">
+                      {cat.description}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      )
+    }
+  </LibraryShell>
+</BaseLayout>

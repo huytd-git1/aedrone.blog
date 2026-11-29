@@ -1,0 +1,237 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import { getBlogData } from '../lib/blog';
+import { withBase } from '../lib/url';
+
+const { posts, tree, tags } = await getBlogData();
+const recentPosts = posts.slice(0, 8);
+const searchIndexUrl = withBase('/search-index.json');
+const libraryHref = withBase('/thu-vien/');
+---
+
+<BaseLayout title="Sổ Tay Ghi Chép — Trang chủ" activeNav="home">
+  <section style="margin-bottom: 2rem;">
+    <h1 style="margin: 0 0 0.5rem; font-size: clamp(1.75rem, 3vw, 2.3rem);">
+      Thư viện ghi chép cá nhân
+    </h1>
+    <p style="margin: 0 0 1.25rem; color: var(--text-muted); max-width: 68ch;">
+      Tài liệu kỹ thuật, toán học và lập trình được tổ chức theo cây chủ đề nhiều
+      cấp cùng hệ thống tag liên kết xuyên nhánh.
+    </p>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.65rem;">
+      <a href={libraryHref} class="btn btn-primary">Duyệt cây chủ đề</a>
+      <span class="badge">{posts.length} bài viết</span>
+      <span class="badge">{tree.length} chủ đề gốc</span>
+      <span class="badge">{tags.length} tag</span>
+    </div>
+  </section>
+
+  <section class="search-panel" aria-label="Tìm kiếm bài viết">
+    <label
+      for="static-search-input"
+      style="display: block; font-weight: 600; margin-bottom: 0.5rem;"
+    >
+      Tìm kiếm nhanh (theo tiêu đề, mô tả, chủ đề, tag)
+    </label>
+    <div class="search-input-wrap">
+      <input
+        id="static-search-input"
+        class="search-input"
+        type="search"
+        placeholder="Ví dụ: quaternion, đại số tuyến tính, python, uav..."
+        autocomplete="off"
+      />
+    </div>
+    <div
+      id="static-search-status"
+      style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-muted);"
+    >
+    </div>
+    <div id="static-search-results" class="search-results" hidden></div>
+  </section>
+
+  <section style="margin-bottom: 2.5rem;">
+    <div class="section-heading">
+      <h2>Chủ đề cấp cao</h2>
+      <a href={libraryHref}>Xem toàn bộ thư viện →</a>
+    </div>
+
+    {
+      tree.length > 0 ? (
+        <div class="card-grid">
+          {tree.map((cat) => (
+            <div class="card">
+              <div
+                style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem;"
+              >
+                <h3 style="margin: 0; font-size: 1.12rem;">
+                  <a href={cat.url}>{cat.name}</a>
+                </h3>
+                <span class="badge">{cat.totalCount} bài</span>
+              </div>
+              {cat.description && (
+                <p
+                  style="margin: 0 0 0.75rem; color: var(--text-muted); font-size: 0.92rem;"
+                >
+                  {cat.description}
+                </p>
+              )}
+              {cat.children.length > 0 && (
+                <div class="tag-row">
+                  {cat.children.map((sub) => (
+                    <a href={sub.url} class="tag-pill">
+                      {sub.name} ({sub.totalCount})
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p style="color: var(--text-muted);">Chưa có chủ đề nào.</p>
+      )
+    }
+  </section>
+
+  <section>
+    <div class="section-heading">
+      <h2>Bài viết mới nhất</h2>
+      <a href={libraryHref}>Tất cả bài viết →</a>
+    </div>
+
+    {
+      recentPosts.length > 0 ? (
+        <div class="post-list">
+          {recentPosts.map((post) => (
+            <PostCard post={post} />
+          ))}
+        </div>
+      ) : (
+        <p style="color: var(--text-muted);">Chưa có bài viết nào được xuất bản.</p>
+      )
+    }
+  </section>
+
+  <script is:inline define:vars={{ searchIndexUrl }}>
+    (() => {
+      const input = document.getElementById('static-search-input');
+      const resultsEl = document.getElementById('static-search-results');
+      const statusEl = document.getElementById('static-search-status');
+      if (!input || !resultsEl || !statusEl) return;
+
+      let cachedIndex = null;
+      let loadingPromise = null;
+
+      const normalize = (str) =>
+        String(str || '')
+          .replace(/đ/g, 'd')
+          .replace(/Đ/g, 'd')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/\s+/g, ' ')
+          .trim();
+
+      const escapeHtml = (str) =>
+        String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+      const loadIndex = async () => {
+        if (cachedIndex) return cachedIndex;
+        if (!loadingPromise) {
+          loadingPromise = fetch(searchIndexUrl)
+            .then((res) => {
+              if (!res.ok) throw new Error('Không tải được chỉ mục tìm kiếm');
+              return res.json();
+            })
+            .then((items) => {
+              cachedIndex = items.map((item) => ({
+                ...item,
+                _haystack: normalize(
+                  [
+                    item.title,
+                    item.description,
+                    item.categoryText,
+                    ...(item.tags || []),
+                  ].join(' ')
+                ),
+              }));
+              return cachedIndex;
+            });
+        }
+        return loadingPromise;
+      };
+
+      const renderResults = (items, query) => {
+        if (!query) {
+          resultsEl.hidden = true;
+          resultsEl.innerHTML = '';
+          statusEl.textContent = '';
+          return;
+        }
+
+        const terms = normalize(query).split(' ').filter(Boolean);
+        const matches = items.filter((item) =>
+          terms.every((t) => item._haystack.includes(t))
+        );
+
+        statusEl.textContent = `Tìm thấy ${matches.length} bài viết phù hợp với "${query.trim()}".`;
+        resultsEl.hidden = false;
+
+        if (matches.length === 0) {
+          resultsEl.innerHTML =
+            '<p style="margin: 0; color: var(--text-muted); font-size: 0.92rem;">Không tìm thấy bài viết nào khớp từ khóa.</p>';
+          return;
+        }
+
+        resultsEl.innerHTML = matches
+          .slice(0, 12)
+          .map((item) => {
+            const tagsHtml = (item.tags || [])
+              .map((t) => `<span class="badge">#${escapeHtml(t)}</span>`)
+              .join(' ');
+            return `
+              <a href="${escapeHtml(item.url)}" class="search-result-item">
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.2rem;">
+                  ${escapeHtml(item.dateLabel)} · ${escapeHtml(item.categoryText || 'Thư viện')}
+                </div>
+                <div style="font-weight: 600; font-size: 1.02rem; margin-bottom: 0.2rem;">
+                  ${escapeHtml(item.title)}
+                </div>
+                ${
+                  item.description
+                    ? `<div style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.35rem;">${escapeHtml(item.description)}</div>`
+                    : ''
+                }
+                <div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">${tagsHtml}</div>
+              </a>
+            `;
+          })
+          .join('');
+      };
+
+      input.addEventListener('focus', () => {
+        loadIndex().catch(() => {});
+      });
+
+      input.addEventListener('input', async () => {
+        const query = input.value;
+        if (!query.trim()) {
+          renderResults([], '');
+          return;
+        }
+        try {
+          const items = await loadIndex();
+          renderResults(items, query);
+        } catch (err) {
+          statusEl.textContent = 'Không thể tải dữ liệu tìm kiếm.';
+        }
+      });
+    })();
+  </script>
+</BaseLayout>

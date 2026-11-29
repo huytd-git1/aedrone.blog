@@ -1,0 +1,21 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  cover: ImageMetadata | string;
+  alt: string;
+  class?: string;
+}
+
+const { cover, alt, class: className } = Astro.props;
+const isLocalImage = typeof cover === 'object' && cover !== null && 'src' in cover;
+---
+
+{
+  isLocalImage ? (
+    <Image src={cover} alt={alt} class={className} loading="lazy" />
+  ) : (
+    <img src={cover} alt={alt} class={className} loading="lazy" decoding="async" />
+  )
+}

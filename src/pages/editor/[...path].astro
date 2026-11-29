@@ -1,0 +1,462 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getBlogData, scanAllCategoriesForEditor } from '../../lib/blog';
+
+export async function getStaticPaths() {
+  // Chỉ phục vụ trình soạn bài trong môi trường phát triển cục bộ
+  if (!import.meta.env.DEV) {
+    return [];
+  }
+  return [{ params: { path: undefined } }];
+}
+
+const { tags, allSlugs } = await getBlogData();
+const categories = scanAllCategoriesForEditor();
+
+const bootstrapData = {
+  categories,
+  existingTags: tags.map((t) => t.name),
+  existingSlugs: allSlugs,
+};
+---
+
+<BaseLayout
+  title="Trình soạn bài cục bộ — Sổ Tay Ghi Chép"
+  description="Soạn thảo Markdown, gắn chủ đề, tag, kéo thả ảnh và xuất gói ZIP."
+  activeNav="editor"
+>
+  <div class="editor-header">
+    <div>
+      <h1 style="margin: 0 0 0.25rem; font-size: 1.75rem;">
+        Trình soạn bài cục bộ
+      </h1>
+      <p style="margin: 0; color: var(--text-muted); font-size: 0.92rem;">
+        Soạn bài, quản lý ảnh và đóng gói ZIP chuẩn cấu trúc repository (không
+        yêu cầu GitHub token).
+      </p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">
+      <label class="btn" style="cursor: pointer;">
+        Tải tệp .md
+        <input
+          id="md-upload-input"
+          type="file"
+          accept=".md,.markdown,text/markdown"
+          hidden
+        />
+      </label>
+      <button type="button" id="export-zip-btn" class="btn btn-primary">
+        Tải gói ZIP
+      </button>
+    </div>
+  </div>
+
+  <div id="export-status" class="alert" hidden></div>
+  <div id="missing-images-alert" class="alert alert-warn" hidden></div>
+
+  <div class="editor-grid">
+    <!-- Cột trái: Biểu mẫu metadata, cây chủ đề, tag, ảnh -->
+    <div class="editor-panel">
+      <section class="card">
+        <h2 class="editor-section-title">1. Thông tin bài viết</h2>
+
+        <div class="form-field">
+          <label for="post-title">Tiêu đề (title) *</label>
+          <input
+            id="post-title"
+            type="text"
+            placeholder="Ví dụ: Quaternion trong mô hình động lực học UAV"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="post-slug">Slug URL (/bai-viet/&lt;slug&gt;/) *</label>
+          <div style="display: flex; gap: 0.5rem;">
+            <input
+              id="post-slug"
+              type="text"
+              placeholder="quaternion-trong-mo-hinh-uav"
+            />
+            <button type="button" id="slug-reset-btn" class="btn btn-sm">
+              Từ tiêu đề
+            </button>
+          </div>
+          <div id="slug-warning" class="alert alert-warn" style="margin-top: 0.45rem;" hidden></div>
+        </div>
+
+        <div class="form-field">
+          <label for="post-desc">Mô tả ngắn (description)</label>
+          <textarea
+            id="post-desc"
+            rows="2"
+            placeholder="Tóm tắt nội dung chính của bài viết..."
+          ></textarea>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="post-date">Ngày đăng *</label>
+            <input id="post-date" type="date" />
+          </div>
+          <div class="form-field">
+            <label for="post-updated-date">Ngày cập nhật</label>
+            <input id="post-updated-date" type="date" />
+          </div>
+        </div>
+
+        <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; font-size: 0.9rem;">
+          <input id="post-draft" type="checkbox" />
+          <span>Lưu làm bài nháp (draft: true — ẩn khỏi bản build công khai)</span>
+        </label>
+      </section>
+
+      <section class="card">
+        <h2 class="editor-section-title">2. Chọn hoặc tạo chủ đề</h2>
+        <div id="editor-category-tree" class="editor-tree-box"></div>
+
+        <details style="margin-top: 0.85rem;">
+          <summary style="cursor: pointer; font-weight: 600; font-size: 0.92rem;">
+            + Tạo chủ đề mới (dưới <span id="new-cat-parent-label">Cấp gốc</span>)
+          </summary>
+
+          <div style="margin-top: 0.75rem; display: grid; gap: 0.6rem;">
+            <div class="form-field">
+              <label for="new-cat-parent">Vị trí nhánh cha</label>
+              <select id="new-cat-parent"></select>
+            </div>
+            <div class="form-row-2">
+              <div class="form-field">
+                <label for="new-cat-name">Tên tiếng Việt</label>
+                <input
+                  id="new-cat-name"
+                  type="text"
+                  placeholder="Ví dụ: Điều khiển phi tuyến"
+                />
+              </div>
+              <div class="form-field">
+                <label for="new-cat-slug">Tên thư mục (slug)</label>
+                <input
+                  id="new-cat-slug"
+                  type="text"
+                  placeholder="dieu-khien-phi-tuyen"
+                />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-field">
+                <label for="new-cat-desc">Mô tả (_category.yml)</label>
+                <input
+                  id="new-cat-desc"
+                  type="text"
+                  placeholder="Tùy chọn..."
+                />
+              </div>
+              <div class="form-field">
+                <label for="new-cat-order">Thứ tự (order)</label>
+                <input id="new-cat-order" type="number" placeholder="Ví dụ: 1" />
+              </div>
+            </div>
+            <button type="button" id="add-new-cat-btn" class="btn">
+              Thêm nhánh mới vào cây
+            </button>
+            <div id="new-cat-msg" class="alert" hidden></div>
+          </div>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2 class="editor-section-title">3. Tag</h2>
+        <div id="selected-tags" class="tag-row" style="margin-bottom: 0.65rem;"></div>
+
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+          <input
+            id="tag-input"
+            type="text"
+            placeholder="Nhập tag mới (Enter hoặc dấu phẩy)..."
+          />
+          <button type="button" id="add-tag-btn" class="btn btn-sm">Thêm</button>
+        </div>
+
+        <div style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.4rem;">
+          Tag đã có trong thư viện (bấm để chọn/bỏ):
+        </div>
+        <div id="suggested-tags" class="tag-row"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="editor-section-title">4. Hình ảnh &amp; Ảnh bìa</h2>
+        <div id="image-dropzone" class="dropzone">
+          <p style="margin: 0 0 0.5rem; font-size: 0.9rem;">
+            Kéo thả nhiều ảnh vào đây (hoặc thả thẳng vào khung soạn Markdown để
+            chèn ngay tại con trỏ).
+          </p>
+          <label class="btn btn-sm" style="cursor: pointer;">
+            Chọn tệp ảnh
+            <input
+              id="image-upload-input"
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+            />
+          </label>
+        </div>
+
+        <div id="attached-images-list" class="attached-images-list"></div>
+
+        <div class="form-row-2" style="margin-top: 0.85rem;">
+          <div class="form-field">
+            <label for="post-cover">Ảnh bìa (cover: ./images/... hoặc HTTPS)</label>
+            <input
+              id="post-cover"
+              type="text"
+              placeholder="./images/bia.webp hoặc https://..."
+            />
+          </div>
+          <div class="form-field">
+            <label for="post-cover-alt">Mô tả ảnh bìa (coverAlt)</label>
+            <input
+              id="post-cover-alt"
+              type="text"
+              placeholder="Mô tả ngắn cho ảnh bìa"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="editor-section-title">5. Đường dẫn đích &amp; tệp trong ZIP</h2>
+        <div
+          id="target-path-summary"
+          style="font-family: var(--font-mono); font-size: 0.83rem; padding: 0.5rem 0.65rem; background: var(--bg-muted); border-radius: var(--radius-sm); word-break: break-all; margin-bottom: 0.6rem;"
+        >
+        </div>
+        <ul
+          id="target-files-list"
+          style="margin: 0; padding-left: 1.2rem; font-size: 0.83rem; display: grid; gap: 0.25rem;"
+        >
+        </ul>
+      </section>
+    </div>
+
+    <!-- Cột phải: Trình soạn Markdown + Xem trước trực tiếp -->
+    <div class="editor-workspace">
+      <section class="card" style="display: flex; flex-direction: column; gap: 0.65rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+          <h2 class="editor-section-title" style="margin: 0;">
+            Nội dung Markdown
+          </h2>
+          <button type="button" id="parse-frontmatter-btn" class="btn btn-sm">
+            Tách frontmatter từ nội dung dán
+          </button>
+        </div>
+        <textarea
+          id="post-body"
+          rows="16"
+          class="markdown-textarea"
+          placeholder="Dán hoặc soạn Markdown tại đây (hỗ trợ bảng, code block, công thức LaTeX $...$ / $$...$$ và kéo thả ảnh vào con trỏ)..."
+        ></textarea>
+      </section>
+
+      <section class="card">
+        <h2 class="editor-section-title">Xem trước trực tiếp</h2>
+        <div id="live-preview"></div>
+      </section>
+    </div>
+  </div>
+
+  <script
+    type="application/json"
+    id="editor-bootstrap"
+    set:html={JSON.stringify(bootstrapData)}
+  />
+  <script>
+    import { initBlogEditor } from '../../scripts/editor-client';
+    initBlogEditor();
+  </script>
+</BaseLayout>
+
+<style>
+  .editor-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .editor-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, 470px) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  @media (max-width: 1024px) {
+    .editor-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .editor-panel,
+  .editor-workspace {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .editor-section-title {
+    margin: 0 0 0.75rem;
+    font-size: 1.02rem;
+    font-weight: 700;
+  }
+
+  .form-field {
+    display: grid;
+    gap: 0.3rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .form-field label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .form-field input,
+  .form-field textarea,
+  .form-field select,
+  #tag-input {
+    width: 100%;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+  }
+
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+  }
+
+  @media (max-width: 600px) {
+    .form-row-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .btn-sm {
+    padding: 0.32rem 0.62rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .editor-tree-box {
+    max-height: 230px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.65rem;
+    background: var(--bg);
+  }
+
+  :global(.editor-tree-list) {
+    list-style: none;
+    margin: 0;
+    padding-left: 1rem;
+  }
+
+  :global(.editor-tree-box > .editor-tree-list) {
+    padding-left: 0;
+  }
+
+  :global(.editor-tree-item) {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.4rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.88rem;
+  }
+
+  :global(.editor-tree-item.selected) {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  :global(.tag-remove-btn) {
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 0 0.1rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  :global(.tag-pill-active) {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    text-align: center;
+    background: var(--bg);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .dropzone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .attached-images-list {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+  }
+
+  :global(.attached-image-card) {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+
+  :global(.attached-image-thumb) {
+    width: 58px;
+    height: 58px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .markdown-textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    line-height: 1.55;
+    resize: vertical;
+  }
+</style>

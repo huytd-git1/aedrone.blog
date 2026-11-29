@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getBlogData, type TagSummary } from '../../lib/blog';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const { tags } = await getBlogData();
+  return tags.map((tag) => ({
+    params: { slug: tag.slug },
+    props: { tag },
+  }));
+}
+
+interface Props {
+  tag: TagSummary;
+}
+
+const { tag } = Astro.props;
+const homeHref = withBase('/');
+const allTagsHref = withBase('/tag/');
+---
+
+<BaseLayout
+  title={`#${tag.name} — Tag`}
+  description={`Tất cả bài viết mang tag ${tag.name}.`}
+  activeNav="tags"
+>
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href={homeHref}>Trang chủ</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href={allTagsHref}>Tag</a>
+    <span class="breadcrumb-sep">/</span>
+    <span aria-current="page" style="color: var(--text); font-weight: 600;">
+      #{tag.name}
+    </span>
+  </nav>
+
+  <header style="margin-bottom: 1.5rem;">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem;">
+      <h1 style="margin: 0; font-size: 1.85rem;">#{tag.name}</h1>
+      <span class="badge">{tag.count} bài viết</span>
+    </div>
+    <p style="margin: 0.45rem 0 0; color: var(--text-muted);">
+      Tổng hợp tất cả bài viết gắn tag "{tag.name}" từ mọi nhánh chủ đề.
+    </p>
+  </header>
+
+  <div class="post-list">
+    {tag.posts.map((post) => <PostCard post={post} />)}
+  </div>
+</BaseLayout>

@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LibraryShell from '../../components/LibraryShell.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getBlogData } from '../../lib/blog';
+
+const { posts, tree } = await getBlogData();
+---
+
+<BaseLayout
+  title="Thư viện ghi chép — Cây chủ đề"
+  description="Duyệt toàn bộ bài viết theo cây chủ đề nhiều cấp."
+  activeNav="library"
+>
+  <LibraryShell tree={tree} activePath="" activeLabel="Thư viện">
+    <div style="margin-bottom: 1.5rem;">
+      <h1 style="margin: 0 0 0.4rem; font-size: 1.8rem;">Thư viện ghi chép</h1>
+      <p style="margin: 0; color: var(--text-muted);">
+        Chọn một nhánh trong cây chủ đề hoặc xem toàn bộ {posts.length} bài viết mới nhất bên dưới.
+      </p>
+    </div>
+
+    {
+      tree.length > 0 && (
+        <section style="margin-bottom: 2rem;">
+          <h2 style="font-size: 1.15rem; margin: 0 0 0.75rem;">Các chủ đề gốc</h2>
+          <div class="card-grid">
+            {tree.map((cat) => (
+              <div class="card">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                  <h3 style="margin: 0; font-size: 1.05rem;">
+                    <a href={cat.url}>{cat.name}</a>
+                  </h3>
+                  <span class="badge">{cat.totalCount} bài</span>
+                </div>
+                {cat.description && (
+                  <p style="margin: 0.45rem 0 0; font-size: 0.88rem; color: var(--text-muted);">
+                    {cat.description}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <section>
+      <h2 style="font-size: 1.15rem; margin: 0 0 0.85rem;">
+        Tất cả bài viết ({posts.length})
+      </h2>
+      {
+        posts.length > 0 ? (
+          <div class="post-list">
+            {posts.map((post) => (
+              <PostCard post={post} />
+            ))}
+          </div>
+        ) : (
+          <p style="color: var(--text-muted);">Chưa có bài viết nào.</p>
+        )
+      }
+    </section>
+  </LibraryShell>
+</BaseLayout>

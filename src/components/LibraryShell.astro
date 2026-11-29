@@ -1,0 +1,90 @@
+---
+import type { CategoryNode } from '../lib/blog';
+import TopicTree from './TopicTree.astro';
+
+interface Props {
+  tree: CategoryNode[];
+  activePath?: string;
+  activeLabel?: string;
+}
+
+const { tree, activePath = '', activeLabel = 'Tất cả chủ đề' } = Astro.props;
+---
+
+<div class="mobile-tree-bar">
+  <button
+    type="button"
+    class="btn"
+    id="mobile-tree-open"
+    aria-controls="library-sidebar"
+    aria-expanded="false"
+  >
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <line x1="3" y1="6" x2="21" y2="6" />
+      <line x1="3" y1="12" x2="21" y2="12" />
+      <line x1="3" y1="18" x2="21" y2="18" />
+    </svg>
+    <span>Cây chủ đề</span>
+  </button>
+  <span class="badge">{activeLabel}</span>
+</div>
+
+<div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+
+<div class="library-layout">
+  <aside
+    class="library-sidebar"
+    id="library-sidebar"
+    aria-label="Thanh điều hướng chủ đề"
+  >
+    <div class="sidebar-header">
+      <h2 class="sidebar-title">Cây chủ đề</h2>
+      <button
+        type="button"
+        class="btn mobile-drawer-close"
+        id="mobile-tree-close"
+        aria-label="Đóng cây chủ đề"
+      >
+        Đóng
+      </button>
+    </div>
+
+    <TopicTree tree={tree} activePath={activePath} />
+  </aside>
+
+  <section style="min-width: 0;">
+    <slot />
+  </section>
+</div>
+
+<script is:inline>
+  (() => {
+    const openBtn = document.getElementById('mobile-tree-open');
+    const closeBtn = document.getElementById('mobile-tree-close');
+    const sidebar = document.getElementById('library-sidebar');
+    const backdrop = document.getElementById('drawer-backdrop');
+
+    const setOpen = (open) => {
+      sidebar?.classList.toggle('open', open);
+      backdrop?.classList.toggle('open', open);
+      openBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+
+    openBtn?.addEventListener('click', () => setOpen(true));
+    closeBtn?.addEventListener('click', () => setOpen(false));
+    backdrop?.addEventListener('click', () => setOpen(false));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    });
+  })();
+</script>

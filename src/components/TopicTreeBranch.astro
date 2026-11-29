@@ -1,0 +1,73 @@
+---
+import type { CategoryNode } from '../lib/blog';
+
+interface Props {
+  nodes: CategoryNode[];
+  activePath?: string;
+}
+
+const { nodes, activePath = '' } = Astro.props;
+---
+
+<ul class="tree-list">
+  {
+    nodes.map((node) => {
+      const isActive = activePath === node.path;
+      const isAncestor =
+        Boolean(activePath) &&
+        (activePath === node.path || activePath.startsWith(`${node.path}/`));
+      const hasChildren = node.children.length > 0;
+      const expanded = isAncestor;
+
+      return (
+        <li class="tree-item" data-tree-path={node.path}>
+          <div class:list={['tree-row', { active: isActive }]}>
+            {hasChildren ? (
+              <button
+                type="button"
+                class="tree-toggle"
+                aria-expanded={expanded ? 'true' : 'false'}
+                aria-label={`Mở hoặc thu gọn ${node.name}`}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            ) : (
+              <span class="tree-spacer" aria-hidden="true" />
+            )}
+
+            <a
+              href={node.url}
+              class="tree-link"
+              aria-current={isActive ? 'page' : undefined}
+            >
+              <span>{node.name}</span>
+              <span
+                class="tree-count"
+                title={`${node.totalCount} bài đã xuất bản`}
+              >
+                {node.totalCount}
+              </span>
+            </a>
+          </div>
+
+          {hasChildren && (
+            <div class="tree-children" hidden={!expanded}>
+              <Astro.self nodes={node.children} activePath={activePath} />
+            </div>
+          )}
+        </li>
+      );
+    })
+  }
+</ul>

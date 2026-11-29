@@ -1,0 +1,49 @@
+---
+import type { CategoryNode } from '../lib/blog';
+import TopicTreeBranch from './TopicTreeBranch.astro';
+
+interface Props {
+  tree: CategoryNode[];
+  activePath?: string;
+}
+
+const { tree, activePath = '' } = Astro.props;
+---
+
+<nav class="topic-tree" aria-label="Cây chủ đề" data-topic-tree>
+  {
+    tree.length > 0 ? (
+      <TopicTreeBranch nodes={tree} activePath={activePath} />
+    ) : (
+      <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">
+        Chưa có chủ đề nào được xuất bản.
+      </p>
+    )
+  }
+</nav>
+
+<script is:inline>
+  (() => {
+    const trees = document.querySelectorAll('[data-topic-tree]');
+    trees.forEach((tree) => {
+      if (tree.dataset.bound === 'true') return;
+      tree.dataset.bound = 'true';
+
+      tree.addEventListener('click', (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const btn = target.closest('.tree-toggle');
+        if (!btn) return;
+
+        const item = btn.closest('.tree-item');
+        if (!item) return;
+        const children = item.querySelector(':scope > .tree-children');
+        if (!children) return;
+
+        const isOpen = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        children.toggleAttribute('hidden', isOpen);
+      });
+    });
+  })();
+</script>

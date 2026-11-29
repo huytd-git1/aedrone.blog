@@ -1,0 +1,142 @@
+---
+import 'katex/dist/katex.min.css';
+import '../styles/global.css';
+import { withBase } from '../lib/url';
+
+interface Props {
+  title: string;
+  description?: string;
+  activeNav?: 'home' | 'library' | 'tags' | 'editor';
+}
+
+const {
+  title,
+  description = 'Thư viện ghi chép cá nhân tổ chức theo cây chủ đề và tag.',
+  activeNav,
+} = Astro.props;
+
+const isDev = import.meta.env.DEV;
+const homeUrl = withBase('/');
+const libraryHref = withBase('/thu-vien/');
+const tagsHref = withBase('/tag/');
+const editorHref = withBase('/editor/');
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('blog-theme');
+          const prefersDark = window.matchMedia(
+            '(prefers-color-scheme: dark)'
+          ).matches;
+          const theme = saved || (prefersDark ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch {
+          // ignore
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href={homeUrl} class="site-brand">
+          <span class="brand-mark">G</span>
+          <span>Sổ Tay Ghi Chép</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Điều hướng chính">
+          <a
+            href={homeUrl}
+            class:list={['nav-link', { active: activeNav === 'home' }]}
+          >
+            Trang chủ
+          </a>
+          <a
+            href={libraryHref}
+            class:list={['nav-link', { active: activeNav === 'library' }]}
+          >
+            Thư viện
+          </a>
+          <a
+            href={tagsHref}
+            class:list={['nav-link', { active: activeNav === 'tags' }]}
+          >
+            Tag
+          </a>
+          {
+            isDev && (
+              <a
+                href={editorHref}
+                class:list={[
+                  'nav-link',
+                  'nav-link-editor',
+                  { active: activeNav === 'editor' },
+                ]}
+              >
+                Soạn bài
+              </a>
+            )
+          }
+          <button
+            type="button"
+            id="theme-toggle"
+            class="theme-toggle"
+            aria-label="Đổi giao diện sáng tối"
+          >
+            <span id="theme-toggle-label">Tối</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="site-main">
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Sổ Tay Ghi Chép — Xây dựng bằng Astro &amp; TypeScript</span>
+        <span>
+          <a href={libraryHref}>Cây chủ đề</a> · <a href={tagsHref}>Tất cả tag</a>
+        </span>
+      </div>
+    </footer>
+
+    <script is:inline>
+      (() => {
+        const btn = document.getElementById('theme-toggle');
+        const label = document.getElementById('theme-toggle-label');
+        const updateLabel = () => {
+          const current =
+            document.documentElement.getAttribute('data-theme') || 'light';
+          if (label) {
+            label.textContent = current === 'dark' ? 'Sáng' : 'Tối';
+          }
+        };
+        updateLabel();
+        btn?.addEventListener('click', () => {
+          const current =
+            document.documentElement.getAttribute('data-theme') || 'light';
+          const next = current === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('blog-theme', next);
+          } catch {
+            // ignore
+          }
+          updateLabel();
+        });
+      })();
+    </script>
+  </body>
+</html>

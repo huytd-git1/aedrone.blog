@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Binary Search – Tìm kiếm nhị phân</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="page-header">
+      <div class="header-badge">Python cơ bản · Chia đôi phạm vi tìm kiếm</div>
+      <h1>Binary Search – Tìm kiếm nhị phân</h1>
+      <p class="subtitle">
+        Quan sát cách thuật toán dùng ba chỉ số <code>left</code>, <code>mid</code>, <code>right</code> để thu hẹp một nửa khoảng tìm kiếm sau mỗi vòng lặp.
+      </p>
+    </header>
+
+    <main class="main-stack">
+      <!-- Dữ liệu & Sắp xếp -->
+      <section class="card" aria-labelledby="data-section-title">
+        <div class="section-head">
+          <h2 id="data-section-title">Dữ liệu đầu vào</h2>
+          <div class="examples-wrap" role="group" aria-label="Ví dụ nhanh">
+            <span class="examples-label">Ví dụ nhanh:</span>
+            <div id="quick-examples" class="examples-buttons"></div>
+          </div>
+        </div>
+
+        <div class="inputs-grid">
+          <div class="field-group">
+            <label for="array-input">Danh sách số nguyên đã sắp xếp tăng dần (<code>arr</code>)</label>
+            <div class="input-with-action">
+              <input
+                id="array-input"
+                type="text"
+                value="2, 5, 8, 12, 16, 23, 38, 56, 72, 91"
+                placeholder="Ví dụ: 2, 5, 8, 12, 16, 23 (hoặc [] cho danh sách rỗng)"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="btn-sort" type="button" class="btn btn-sort">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                  <path d="M3 4h10M3 8h7M3 12h4M12.5 7v6m0 0l-2-2m2 2l2-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Sắp xếp tăng dần</span>
+              </button>
+            </div>
+            <p class="field-hint">
+              Cách nhau bằng dấu phẩy hoặc khoảng trắng; để trống hoặc nhập <code>[]</code> cho danh sách rỗng. Nếu dùng nút sắp xếp, kết quả trả về là chỉ số trong danh sách sau khi sắp xếp.
+            </p>
+          </div>
+
+          <div class="field-group field-target">
+            <label for="target-input">Giá trị cần tìm (<code>target</code>)</label>
+            <input
+              id="target-input"
+              type="text"
+              inputmode="numeric"
+              value="23"
+              placeholder="Ví dụ: 23"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p class="field-hint">Nhập một số nguyên bất kỳ.</p>
+          </div>
+        </div>
+
+        <div id="input-error" class="error-banner" role="alert" hidden></div>
+        <div id="sort-notice" class="info-banner" role="status" hidden></div>
+      </section>
+
+      <!-- Mô phỏng trực quan -->
+      <section class="card simulation-card" aria-labelledby="sim-section-title">
+        <div class="sim-top-row">
+          <h2 id="sim-section-title">Mô phỏng trực quan</h2>
+          <span id="status-badge" class="status-pill status-idle" aria-live="polite">Chưa chạy</span>
+        </div>
+
+        <!-- 7 thông số trực tiếp -->
+        <div class="metrics-grid" aria-label="Thông số thuật toán hiện tại">
+          <div class="metric-box">
+            <span class="metric-label"><code>left</code></span>
+            <span id="metric-left" class="metric-value metric-left tabular-nums">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label"><code>mid</code></span>
+            <span id="metric-mid" class="metric-value metric-mid tabular-nums">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label"><code>right</code></span>
+            <span id="metric-right" class="metric-value metric-right tabular-nums">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label"><code>arr[mid]</code></span>
+            <span id="metric-arrmid" class="metric-value tabular-nums">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label"><code>target</code></span>
+            <span id="metric-target" class="metric-value tabular-nums">23</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Số vòng lặp</span>
+            <span id="metric-iterations" class="metric-value metric-primary tabular-nums">0</span>
+          </div>
+          <div class="metric-box metric-box-wide">
+            <span class="metric-label">Phần tử còn lại</span>
+            <span id="metric-remaining" class="metric-value metric-primary tabular-nums">10</span>
+          </div>
+        </div>
+
+        <!-- Phép tính mid & Hàng phần tử -->
+        <div class="stage-box">
+          <div class="formula-bar" aria-live="polite">
+            <span id="formula-pill" class="formula-pill is-empty">Phép tính và cập nhật biên sẽ hiển thị tại đây</span>
+          </div>
+
+          <div id="array-scroll" class="array-scroll" aria-label="Biểu diễn danh sách và các con trỏ">
+            <div id="array-track" class="array-track">
+              <div id="pointer-track" class="pointer-track" aria-hidden="true">
+                <div id="ptr-left" class="pointer ptr-left hidden">
+                  <div class="ptr-inner">
+                    <span class="ptr-pill pill-left">left</span>
+                    <svg class="ptr-arrow" viewBox="0 0 20 16" width="18" height="14" aria-hidden="true">
+                      <path d="M10 15L2 6h5V1h6v5h5l-8 9z" fill="currentColor" />
+                    </svg>
+                  </div>
+                </div>
+                <div id="ptr-mid" class="pointer ptr-mid hidden">
+                  <div class="ptr-inner">
+                    <span class="ptr-pill pill-mid">mid</span>
+                    <svg class="ptr-arrow" viewBox="0 0 20 16" width="18" height="14" aria-hidden="true">
+                      <path d="M10 15L2 6h5V1h6v5h5l-8 9z" fill="currentColor" />
+                    </svg>
+                  </div>
+                </div>
+                <div id="ptr-right" class="pointer ptr-right hidden">
+                  <div class="ptr-inner">
+                    <span class="ptr-pill pill-right">right</span>
+                    <svg class="ptr-arrow" viewBox="0 0 20 16" width="18" height="14" aria-hidden="true">
+                      <path d="M10 15L2 6h5V1h6v5h5l-8 9z" fill="currentColor" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div id="array-row" class="array-row" role="list"></div>
+
+              <div id="range-track" class="range-track" aria-hidden="true">
+                <div id="range-bracket" class="range-bracket hidden"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="range-caption" class="range-caption" aria-live="polite">
+            Phạm vi hiện tại: toàn bộ danh sách (10 phần tử)
+          </div>
+        </div>
+
+        <!-- Chú giải màu & nhãn -->
+        <div class="legend" aria-label="Chú giải trạng thái phần tử">
+          <span class="legend-title">Chú giải:</span>
+          <div class="legend-items">
+            <span class="legend-item">
+              <span class="legend-swatch swatch-in-range" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="12" height="12"><circle cx="8" cy="8" r="3.5" fill="currentColor"/></svg>
+              </span>
+              <span>Trong khoảng tìm kiếm [left, right]</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-mid" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="12" height="12"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 10l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </span>
+              <span>Phần tử giữa (mid) đang xét</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-eliminated" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="12" height="12"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </span>
+              <span>Đã bị loại</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-found" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span>Tìm thấy</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Nút điều khiển & tốc độ -->
+        <div class="controls-bar">
+          <div class="buttons-group">
+            <button id="btn-run" type="button" class="btn btn-primary">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 3l9 5-9 5V3z" fill="currentColor"/></svg>
+              <span>Chạy</span>
+            </button>
+            <button id="btn-pause" type="button" class="btn btn-secondary" disabled>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 3h3v10H4V3zm5 0h3v10H9V3z" fill="currentColor"/></svg>
+              <span>Tạm dừng</span>
+            </button>
+            <button id="btn-step" type="button" class="btn btn-secondary">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l7 5-7 5V3zm8 0h2v10h-2V3z" fill="currentColor"/></svg>
+              <span>Bước tiếp theo</span>
+            </button>
+            <button id="btn-reset" type="button" class="btn btn-outline">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3a5 5 0 1 0 4.54 2.91.75.75 0 1 1 1.36-.63A6.5 6.5 0 1 1 8 1.5V0l3 2.25L8 4.5V3z" fill="currentColor"/></svg>
+              <span>Đặt lại</span>
+            </button>
+          </div>
+
+          <div class="speed-control">
+            <label for="speed-slider" class="speed-label">
+              <span>Tốc độ:</span>
+              <strong id="speed-readout" class="tabular-nums">1.0× (1.0 giây/bước)</strong>
+            </label>
+            <div class="speed-slider-row">
+              <span class="speed-bound">Chậm</span>
+              <input
+                id="speed-slider"
+                type="range"
+                min="0.5"
+                max="2.5"
+                step="0.25"
+                value="1"
+                aria-label="Điều chỉnh tốc độ chạy"
+              />
+              <span class="speed-bound">Nhanh</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Giải thích & Mã Python -->
+      <section class="details-grid">
+        <article class="card explanation-card" aria-labelledby="explain-title">
+          <div class="section-head-compact">
+            <h2 id="explain-title">Giải thích bước hiện tại</h2>
+            <span id="step-counter" class="step-counter tabular-nums">Bước 0 / 13</span>
+          </div>
+
+          <div id="comparison-box" class="comparison-box" hidden>
+            <span class="comparison-label">So sánh tại giữa:</span>
+            <code id="comparison-text" class="comparison-text"></code>
+          </div>
+
+          <p id="step-explanation" class="explanation-text" aria-live="polite"></p>
+
+          <div id="result-banner" class="result-banner" hidden>
+            <div id="result-headline" class="result-headline"></div>
+            <p id="result-detail" class="result-detail"></p>
+          </div>
+        </article>
+
+        <article class="card code-card" aria-labelledby="code-title">
+          <div class="section-head-compact">
+            <h2 id="code-title">Mã Python đang thực thi</h2>
+            <span class="code-lang-tag">Python 3 (phiên bản lặp)</span>
+          </div>
+          <ol id="python-code-list" class="code-list" aria-label="Mã nguồn hàm binary_search"></ol>
+        </article>
+      </section>
+
+      <!-- Thông tin học tập -->
+      <section class="card learning-card" aria-labelledby="learning-title">
+        <h2 id="learning-title">Kiến thức cần nhớ</h2>
+
+        <div class="callout-stack">
+          <div class="note-callout note-important">
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+              <path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 3.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-1.25 4h2.5v5.5h-2.5V9.5z" fill="currentColor"/>
+            </svg>
+            <div>
+              <strong>Binary Search yêu cầu danh sách đã được sắp xếp:</strong> Mỗi lần không tìm thấy ở phần tử giữa <code>arr[mid]</code>, thuật toán dựa vào thứ tự tăng dần để loại bỏ khoảng một nửa phạm vi tìm kiếm (không bao giờ duyệt tuần tự từng phần tử).
+            </div>
+          </div>
+
+          <div class="note-callout note-sort-cost">
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+              <path d="M10 2l8 14H2L10 2zm0 5.5v4m0 2.5h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div>
+              <strong>Chi phí sắp xếp được tính riêng:</strong> Nếu danh sách ban đầu chưa có thứ tự và bạn dùng chức năng <em>Sắp xếp tăng dần</em> (hoặc hàm <code>sorted()</code> / <code>sort()</code> trong Python, tốn <code>O(n log n)</code>), chi phí đó tách biệt với độ phức tạp <code>O(log n)</code> của riêng bước tìm kiếm nhị phân.
+            </div>
+          </div>
+        </div>
+
+        <div class="complexity-grid">
+          <div class="complexity-item">
+            <div class="complexity-header">
+              <span>Trường hợp tốt nhất</span>
+              <code class="complexity-badge badge-best">O(1)</code>
+            </div>
+            <p>Giá trị cần tìm trùng ngay với phần tử giữa <code>arr[mid]</code> ở vòng lặp đầu tiên (hoặc danh sách rỗng).</p>
+          </div>
+
+          <div class="complexity-item">
+            <div class="complexity-header">
+              <span>Trường hợp trung bình</span>
+              <code class="complexity-badge badge-avg">O(log n)</code>
+            </div>
+            <p>Mỗi lần so sánh loại đi một nửa số phần tử còn lại nên số bước tăng rất chậm theo <code>log₂(n)</code>.</p>
+          </div>
+
+          <div class="complexity-item">
+            <div class="complexity-header">
+              <span>Trường hợp xấu nhất</span>
+              <code class="complexity-badge badge-worst">O(log n)</code>
+            </div>
+            <p>Thu hẹp phạm vi tới phần tử cuối cùng còn lại hoặc tới khi <code>left &gt; right</code> (không tìm thấy).</p>
+          </div>
+
+          <div class="complexity-item">
+            <div class="complexity-header">
+              <span>Bộ nhớ phụ (lặp)</span>
+              <code class="complexity-badge badge-space">O(1)</code>
+            </div>
+            <p>Phiên bản dùng vòng lặp <code>while</code> chỉ cần vài biến cố định (<code>left</code>, <code>mid</code>, <code>right</code>), không tốn ngăn xếp đệ quy.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

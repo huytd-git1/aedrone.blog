@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insertion Sort – Sắp xếp chèn</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="page-header">
+      <div class="header-badge">Python cơ bản · Chèn từng phần tử vào đoạn đầu đã sắp xếp</div>
+      <h1>Insertion Sort – Sắp xếp chèn</h1>
+      <p class="subtitle">
+        Quan sát từng lượt lấy phần tử <code>key</code>, dịch các phần tử lớn hơn sang phải và chèn <code>key</code> vào đúng vị trí.
+      </p>
+    </header>
+
+    <main class="main-stack">
+      <!-- Dữ liệu & Ví dụ nhanh -->
+      <section class="card" aria-labelledby="data-section-title">
+        <div class="section-head">
+          <h2 id="data-section-title">Dữ liệu đầu vào</h2>
+          <div class="examples-wrap" role="group" aria-label="Ví dụ nhanh">
+            <span class="examples-label">Ví dụ nhanh:</span>
+            <div id="quick-examples" class="examples-buttons"></div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="array-input">Danh sách số nguyên (<code>arr</code>)</label>
+          <input
+            id="array-input"
+            type="text"
+            value="5, 2, 4, 6, 1, 3"
+            placeholder="Ví dụ: 5, 2, 4, 6, 1, 3 (hỗ trợ số âm và phần tử trùng nhau)"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <p class="field-hint">
+            Nhập các số nguyên (kể cả số âm, số trùng nhau) cách nhau bằng dấu phẩy hoặc khoảng trắng; để trống hoặc nhập <code>[]</code> cho danh sách rỗng.
+          </p>
+        </div>
+
+        <div id="input-error" class="error-banner" role="alert" hidden></div>
+      </section>
+
+      <!-- Mô phỏng trực quan -->
+      <section class="card simulation-card" aria-labelledby="sim-section-title">
+        <div class="sim-top-row">
+          <h2 id="sim-section-title">Mô phỏng trực quan</h2>
+          <span id="status-badge" class="status-pill status-idle" aria-live="polite">Chưa chạy</span>
+        </div>
+
+        <!-- 8 thông số trực tiếp -->
+        <div class="metrics-grid" aria-label="Thông số thuật toán hiện tại">
+          <div class="metric-box">
+            <span class="metric-label">Lượt hiện tại (<code>i</code>)</span>
+            <span id="metric-pass" class="metric-value tabular-nums">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Chỉ số <code>i</code> / <code>j</code></span>
+            <span id="metric-ij" class="metric-value tabular-nums">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Giá trị <code>key</code></span>
+            <span id="metric-key" class="metric-value metric-key tabular-nums">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Giá trị <code>arr[j]</code></span>
+            <span id="metric-arrj" class="metric-value tabular-nums">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Vị trí chèn (<code>j + 1</code>)</span>
+            <span id="metric-insertpos" class="metric-value metric-key tabular-nums">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Số lần so sánh giá trị</span>
+            <span id="metric-comparisons" class="metric-value metric-primary tabular-nums">0</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Số lần dịch sang phải</span>
+            <span id="metric-shifts" class="metric-value metric-shift tabular-nums">0</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Số lượt chèn hoàn tất</span>
+            <span id="metric-inserts" class="metric-value metric-key tabular-nums">0</span>
+          </div>
+        </div>
+
+        <!-- Ô key riêng & Sân khấu mô phỏng -->
+        <div class="stage-box">
+          <div class="key-holder-wrap">
+            <span class="key-holder-label"><code>key</code> – giá trị đang chèn</span>
+            <div id="key-holder-box" class="key-holder-box is-empty" aria-live="polite">
+              <span id="key-holder-value" class="key-holder-value">—</span>
+            </div>
+          </div>
+
+          <div id="array-scroll" class="array-scroll" aria-label="Biểu diễn danh sách và ô trống logic">
+            <div id="array-track" class="array-track">
+              <div id="stage-grid" class="stage-grid">
+                <div id="pointer-track" class="pointer-track" aria-hidden="true">
+                  <div id="ptr-j" class="pointer ptr-j hidden">
+                    <div class="ptr-inner">
+                      <span id="ptr-j-sub" class="ptr-sub hidden">Đã đến đầu danh sách</span>
+                      <span id="ptr-j-pill" class="ptr-pill pill-j">j</span>
+                      <svg class="ptr-arrow" viewBox="0 0 20 16" width="18" height="14">
+                        <path d="M10 15L2 6h5V1h6v5h5l-8 9z" fill="currentColor" />
+                      </svg>
+                    </div>
+                  </div>
+                  <div id="ptr-i" class="pointer ptr-i hidden">
+                    <div class="ptr-inner">
+                      <span class="ptr-pill pill-i">i</span>
+                      <svg class="ptr-arrow" viewBox="0 0 20 16" width="18" height="14">
+                        <path d="M10 15L2 6h5V1h6v5h5l-8 9z" fill="currentColor" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="tiles-layer" class="tiles-layer" role="list">
+                  <div id="hole-slot" class="hole-slot hidden" aria-hidden="true">
+                    <span class="hole-label">Ô trống</span>
+                    <span id="hole-pos-tag" class="hole-pos-tag">j + 1</span>
+                  </div>
+                </div>
+
+                <div id="indices-layer" class="indices-layer" aria-hidden="true"></div>
+
+                <div id="region-bar" class="region-bar" aria-hidden="true">
+                  <div id="region-sorted" class="region-segment region-sorted">Phần đầu đã sắp xếp</div>
+                  <div id="region-unprocessed" class="region-segment region-unprocessed">Chưa xử lý</div>
+                </div>
+              </div>
+
+              <div id="empty-array-box" class="empty-array-box" hidden>[ ] — Danh sách rỗng (0 phần tử)</div>
+            </div>
+          </div>
+
+          <p class="stage-micro-note">
+            <strong>Lưu ý mô phỏng:</strong> Phần đầu đã có thứ tự nhưng các phần tử vẫn có thể dịch chuyển sang phải ở các lượt sau. Ô trống nét đứt chỉ là cách minh họa vị trí chờ lấp; trong bộ nhớ Python, ô cũ vẫn giữ giá trị cho đến khi bị ghi đè.
+          </p>
+        </div>
+
+        <!-- Chú giải màu & nhãn -->
+        <div class="legend" aria-label="Chú giải trạng thái phần tử">
+          <span class="legend-title">Chú giải:</span>
+          <div class="legend-items">
+            <span class="legend-item">
+              <span class="legend-swatch swatch-unprocessed" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="11" height="11"><circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+              </span>
+              <span>Chưa xử lý</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-prefix" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="11" height="11"><circle cx="8" cy="8" r="3.5" fill="currentColor"/></svg>
+              </span>
+              <span>Phần đầu đã sắp xếp</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-key" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="11" height="11"><path d="M8 3v10M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span>key đang chèn</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-comparing" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="11" height="11"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 10l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </span>
+              <span>Đang so sánh với key</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-shifting" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="11" height="11"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span>Đang dịch sang phải</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-hole" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="11" height="11"><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 2"/></svg>
+              </span>
+              <span>Vị trí chuẩn bị chèn</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-done" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="11" height="11"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span>Hoàn tất (xanh lá)</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Nút điều khiển & Tốc độ -->
+        <div class="controls-bar">
+          <div class="buttons-group">
+            <button id="btn-run" type="button" class="btn btn-primary">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 3l9 5-9 5V3z" fill="currentColor"/></svg>
+              <span>Chạy</span>
+            </button>
+            <button id="btn-pause" type="button" disabled class="btn btn-secondary">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 3h3v10H4V3zm5 0h3v10H9V3z" fill="currentColor"/></svg>
+              <span>Tạm dừng</span>
+            </button>
+            <button id="btn-step" type="button" class="btn btn-secondary">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l7 5-7 5V3zm8 0h2v10h-2V3z" fill="currentColor"/></svg>
+              <span>Bước tiếp theo</span>
+            </button>
+            <button id="btn-reset" type="button" class="btn btn-outline">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3a5 5 0 1 0 4.54 2.91.75.75 0 1 1 1.36-.63A6.5 6.5 0 1 1 8 1.5V0l3 2.25L8 4.5V3z" fill="currentColor"/></svg>
+              <span>Đặt lại</span>
+            </button>
+          </div>
+
+          <div class="speed-control">
+            <label for="speed-slider" class="speed-label">
+              <span>Tốc độ:</span>
+              <strong id="speed-readout" class="tabular-nums">1.0× (0.95 giây/bước)</strong>
+            </label>
+            <div class="speed-slider-row">
+              <span class="speed-bound">Chậm</span>
+              <input
+                id="speed-slider"
+                type="range"
+                min="0.5"
+                max="2.5"
+                step="0.25"
+                value="1"
+                aria-label="Điều chỉnh tốc độ chạy"
+              />
+              <span class="speed-bound">Nhanh</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Giải thích & Mã Python -->
+      <section class="details-grid">
+        <article class="card explanation-card" aria-labelledby="explain-title">
+          <div class="section-head-compact">
+            <h2 id="explain-title">Giải thích bước hiện tại</h2>
+            <span id="step-counter" class="step-counter tabular-nums">Bước 0 / 28</span>
+          </div>
+
+          <div id="comparison-box" class="comparison-box" hidden>
+            <span class="comparison-label">Thao tác / So sánh:</span>
+            <code id="comparison-text" class="comparison-text"></code>
+          </div>
+
+          <p id="step-explanation" class="explanation-text" aria-live="polite"></p>
+
+          <div id="result-banner" class="result-banner" hidden>
+            <div id="result-headline" class="result-headline"></div>
+            <p id="result-detail" class="result-detail"></p>
+          </div>
+        </article>
+
+        <article class="card code-card" aria-labelledby="code-title">
+          <div class="section-head-compact">
+            <h2 id="code-title">Mã Python đang thực thi</h2>
+            <span class="code-lang-tag">Python 3</span>
+          </div>
+          <ol id="python-code-list" class="code-list" aria-label="Mã nguồn hàm insertion_sort"></ol>
+        </article>
+      </section>
+
+      <!-- Thông tin học tập -->
+      <section class="card learning-card" aria-labelledby="learning-title">
+        <h2 id="learning-title">Kiến thức cần nhớ</h2>
+
+        <div class="callout-stack">
+          <div class="note-callout note-idea">
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+              <path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 3.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-1.25 4h2.5v5.5h-2.5V9.5z" fill="currentColor"/>
+            </svg>
+            <div>
+              <strong>Ý tưởng chính:</strong> Mỗi lượt lấy một phần tử và chèn vào đúng vị trí trong phần đầu đã sắp xếp (giống cách xếp bài trên tay). <strong>Sắp xếp trực tiếp trên danh sách</strong> (in-place), không tạo danh sách mới.
+            </div>
+          </div>
+
+          <div class="note-callout note-stable">
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+              <path d="M5 10l3.5 3.5L15 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div>
+              <strong>Ổn định: các phần tử bằng nhau giữ nguyên thứ tự tương đối, vì chỉ dịch khi <code>arr[j] &gt; key</code>:</strong> Khi gặp phần tử bằng <code>key</code> (<code>arr[j] == key</code>), vòng lặp dừng lại và chèn <code>key</code> ngay phía sau. Ví dụ minh họa với <code>[4a, 4b, 2]</code>: kết quả là <code>[2, 4a, 4b]</code>.
+            </div>
+          </div>
+        </div>
+
+        <div class="complexity-grid">
+          <div class="complexity-item">
+            <div class="complexity-header">
+              <span>Trường hợp tốt nhất</span>
+              <code class="complexity-badge badge-best">O(n)</code>
+            </div>
+            <p>Khi danh sách đã tăng dần: mỗi phần tử chỉ so sánh đúng 1 lần (<code>arr[j] &gt; key</code> sai) và không cần dịch chuyển.</p>
+          </div>
+
+          <div class="complexity-item">
+            <div class="complexity-header">
+              <span>Trường hợp trung bình</span>
+              <code class="complexity-badge badge-avg">O(n²)</code>
+            </div>
+            <p>Trung bình mỗi phần tử cần dịch chuyển qua khoảng một nửa đoạn đầu đã sắp xếp.</p>
+          </div>
+
+          <div class="complexity-item">
+            <div class="complexity-header">
+              <span>Trường hợp xấu nhất</span>
+              <code class="complexity-badge badge-worst">O(n²)</code>
+            </div>
+            <p>Khi danh sách giảm dần hoàn toàn: mọi phần tử đứng trước <code>key</code> đều phải dịch sang phải.</p>
+          </div>
+
+          <div class="complexity-item">
+            <div class="complexity-header">
+              <span>Bộ nhớ phụ</span>
+              <code class="complexity-badge badge-space">O(1)</code>
+            </div>
+            <p>Chỉ dùng thêm các biến cố định (<code>i</code>, <code>j</code>, <code>key</code>), không tốn bộ nhớ theo kích thước danh sách.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

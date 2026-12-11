@@ -1,5 +1,5 @@
 ---
-title: "Trực quan hóa thuật toán Move Zeroes (Hai con trỏ) trong Python"
+title: "Thuật toán Move Zeroes (Hai con trỏ)"
 slug: "truc-quan-hoa-move-zeroes"
 description: "Mô phỏng trực quan kỹ thuật hai con trỏ (read và write) đưa toàn bộ số 0 về cuối mảng với độ phức tạp O(N) thời gian và O(1) không gian."
 date: "2026-12-10"

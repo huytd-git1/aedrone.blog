@@ -1,5 +1,5 @@
 ---
-title: "Trực quan hóa thuật toán nhân hai ma trận trong Python"
+title: "Thuật toán nhân hai ma trận"
 slug: "truc-quan-hoa-nhan-hai-ma-tran"
 description: "Mô phỏng từng bước 3 vòng lặp lồng nhau i, j, k khi nhân hai ma trận A × B = C, theo dõi biến debug và kiểm tra điều kiện kích thước."
 date: "2026-12-10"
